@@ -40,7 +40,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://dose-note-movie-wages.trycloudflare.com/api/:path*"
+      "destination": "https://disciplines-mesh-controller-routes.trycloudflare.com/api/:path*"
     },
     {
       "source": "/(.*)",
