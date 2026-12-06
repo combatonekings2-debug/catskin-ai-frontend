@@ -4,7 +4,7 @@
  */
 
 const API_BASE_URL = '/api';
-const DIRECT_BACKEND_URL = 'https://disciplines-mesh-controller-routes.trycloudflare.com/api';
+const DIRECT_BACKEND_URL = 'https://retention-branches-calling-exploring.trycloudflare.com/api';
 
 async function requestWithFallback(endpoint, options = {}) {
   // Coba lewat proxy terlebih dahulu
