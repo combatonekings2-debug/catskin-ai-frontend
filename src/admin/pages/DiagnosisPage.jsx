@@ -159,8 +159,24 @@ export default function DiagnosisPage() {
       .finally(() => setLoading(false));
   }, [page, search, diseaseFilter, severityFilter]);
 
-  useEffect(() => { load(); }, [load]);
-  useEffect(() => { setPage(1); }, [search, diseaseFilter, severityFilter]);
+  useEffect(() => {
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) setLoading(true);
+    });
+    diagnosisApi.list({ page, limit: LIMIT, search, disease_filter: diseaseFilter, severity_filter: severityFilter })
+      .then(r => {
+        if (cancelled) return;
+        setItems(r.items || []);
+        setTotal(r.total || 0);
+        setTotalPages(r.total_pages || 1);
+      })
+      .catch(console.error)
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [page, search, diseaseFilter, severityFilter]);
 
   const showToast = (msg, type = 'success') => {
     setToast({ msg, type });
@@ -303,7 +319,7 @@ export default function DiagnosisPage() {
           <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
           <input
             value={search}
-            onChange={e => setSearch(e.target.value)}
+            onChange={e => { setSearch(e.target.value); setPage(1); }}
             placeholder="Cari ID gambar, nama file, atau penyakit..."
             className="w-full bg-slate-950 border border-slate-800 text-slate-200 text-xs pl-9 pr-3.5 py-2.5 rounded-xl focus:outline-none focus:border-indigo-500 placeholder:text-slate-500"
           />
@@ -311,7 +327,7 @@ export default function DiagnosisPage() {
 
         <select
           value={diseaseFilter}
-          onChange={e => setDisease(e.target.value)}
+          onChange={e => { setDisease(e.target.value); setPage(1); }}
           className="bg-slate-950 border border-slate-800 text-slate-200 text-xs px-3.5 py-2.5 rounded-xl focus:outline-none focus:border-indigo-500"
         >
           <option value="">Semua Penyakit</option>
@@ -322,7 +338,7 @@ export default function DiagnosisPage() {
 
         <select
           value={severityFilter}
-          onChange={e => setSeverityFilter(e.target.value)}
+          onChange={e => { setSeverityFilter(e.target.value); setPage(1); }}
           className="bg-slate-950 border border-slate-800 text-slate-200 text-xs px-3.5 py-2.5 rounded-xl focus:outline-none focus:border-indigo-500"
         >
           <option value="">Semua Keparahan</option>
@@ -333,7 +349,7 @@ export default function DiagnosisPage() {
 
         {(search || diseaseFilter || severityFilter) && (
           <button
-            onClick={() => { setSearch(''); setDisease(''); setSeverityFilter(''); }}
+            onClick={() => { setSearch(''); setDisease(''); setSeverityFilter(''); setPage(1); }}
             className="flex items-center gap-1 text-xs text-slate-400 hover:text-white px-3 py-2 rounded-xl bg-slate-800 border border-slate-700"
           >
             <X size={12} /> Reset Filter

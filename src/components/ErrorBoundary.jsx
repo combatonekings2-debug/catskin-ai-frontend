@@ -39,14 +39,14 @@ class ErrorBoundary extends React.Component {
   handleManualReload = () => {
     try {
       sessionStorage.clear();
-    } catch {}
+    } catch { /* ignore storage error */ }
     window.location.reload();
   };
 
   handleGoHome = () => {
     try {
       sessionStorage.clear();
-    } catch {}
+    } catch { /* ignore storage error */ }
     window.location.href = '/';
   };
 

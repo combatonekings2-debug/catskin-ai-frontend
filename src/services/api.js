@@ -1,6 +1,6 @@
 /**
  * API Service untuk CatSkin AI
- * URL relatif â€” request diteruskan lewat Vite proxy ke backend.
+ * URL relatif — request diteruskan lewat Vite proxy ke backend.
  */
 
 const API_BASE_URL = '/api';

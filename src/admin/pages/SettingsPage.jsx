@@ -57,7 +57,27 @@ export default function SettingsPage() {
   };
 
   useEffect(() => {
-    fetchSettings();
+    let cancelled = false;
+    settingsApi.get()
+      .then((data) => {
+        if (cancelled || !data) return;
+        setFormData(prev => ({
+          ...prev,
+          ...data,
+          contact: { ...prev.contact, ...(data.contact || {}) },
+          social_links: { ...prev.social_links, ...(data.social_links || {}) },
+          education_menu: { ...prev.education_menu, ...(data.education_menu || {}) }
+        }));
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          showToast('Gagal memuat pengaturan: ' + (err.message || 'Error server'), 'error');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => { cancelled = true; };
   }, []);
 
   const handleChange = (section, field, value) => {

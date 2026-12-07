@@ -260,8 +260,20 @@ export default function DatasetPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  useEffect(() => { load(); }, [load]);
-  useEffect(() => { setCurrentPage(1); }, [search, filterCls, viewMode]);
+  useEffect(() => {
+    let cancelled = false;
+    datasetApi.list()
+      .then(r => {
+        if (cancelled) return;
+        setItems(r.items || []);
+        setStats(r.stats || {});
+      })
+      .catch(console.error)
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, []);
 
   const showToast = (msg, type = 'success') => {
     setToast({ msg, type });
@@ -401,7 +413,7 @@ export default function DatasetPage() {
           {/* View Mode Switcher */}
           <div className="flex items-center bg-slate-900 border border-slate-800 rounded-xl p-1">
             <button
-              onClick={() => setViewMode('grid')}
+              onClick={() => { setViewMode('grid'); setCurrentPage(1); }}
               className={`p-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${
                 viewMode === 'grid' ? 'bg-indigo-600 text-white shadow' : 'text-slate-400 hover:text-white'
               }`}
@@ -411,7 +423,7 @@ export default function DatasetPage() {
               <span className="hidden sm:inline">Galeri</span>
             </button>
             <button
-              onClick={() => setViewMode('table')}
+              onClick={() => { setViewMode('table'); setCurrentPage(1); }}
               className={`p-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${
                 viewMode === 'table' ? 'bg-indigo-600 text-white shadow' : 'text-slate-400 hover:text-white'
               }`}
@@ -443,7 +455,7 @@ export default function DatasetPage() {
       {/* Category Pills Bar */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         <button
-          onClick={() => setFilterCls('')}
+          onClick={() => { setFilterCls(''); setCurrentPage(1); }}
           className={`rounded-2xl p-4 border text-left transition-all ${
             filterCls === ''
               ? 'border-indigo-500 bg-indigo-500/10 shadow-lg shadow-indigo-500/10'
@@ -457,7 +469,7 @@ export default function DatasetPage() {
         {CLASSES.map(cls => (
           <button
             key={cls}
-            onClick={() => setFilterCls(filterCls === cls ? '' : cls)}
+            onClick={() => { setFilterCls(filterCls === cls ? '' : cls); setCurrentPage(1); }}
             className={`rounded-2xl p-4 border text-left transition-all ${
               filterCls === cls
                 ? 'border-indigo-500 bg-indigo-500/10 shadow-lg shadow-indigo-500/10'
@@ -479,14 +491,14 @@ export default function DatasetPage() {
           <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
           <input
             value={search}
-            onChange={e => setSearch(e.target.value)}
+            onChange={e => { setSearch(e.target.value); setCurrentPage(1); }}
             placeholder="Cari nama berkas citra..."
             className="w-full bg-slate-950 border border-slate-800 text-slate-200 text-xs pl-9 pr-3.5 py-2.5 rounded-xl focus:outline-none focus:border-indigo-500 placeholder:text-slate-500"
           />
         </div>
         {(search || filterCls) && (
           <button
-            onClick={() => { setSearch(''); setFilterCls(''); }}
+            onClick={() => { setSearch(''); setFilterCls(''); setCurrentPage(1); }}
             className="text-xs text-slate-400 hover:text-white flex items-center gap-1 px-3 py-2 rounded-xl bg-slate-800 border border-slate-700"
           >
             <X size={12} /> Reset Filter

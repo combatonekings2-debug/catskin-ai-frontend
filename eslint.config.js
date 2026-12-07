@@ -20,6 +20,9 @@ export default defineConfig([
         ecmaFeatures: { jsx: true },
       },
     },
+    rules: {
+      'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]', argsIgnorePattern: '^[A-Z_]' }],
+    },
   },
   {
     files: ['vite.config.js', 'eslint.config.js', 'tailwind.config.js', 'postcss.config.js'],
