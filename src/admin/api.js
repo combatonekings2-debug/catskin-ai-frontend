@@ -5,7 +5,7 @@
  */
 
 const BASE = import.meta.env.VITE_API_URL || '';
-const DIRECT_BACKEND = 'https://ultimately-mud-tribute-venues.trycloudflare.com';
+const DIRECT_BACKEND = 'https://shares-buffer-anime-prints.trycloudflare.com';
 
 async function request(path, options = {}) {
   const fetchOptions = {
