@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import AdminLayout from './AdminLayout';
 import OverviewPage    from './pages/OverviewPage';
 import DatasetPage     from './pages/DatasetPage';
@@ -17,6 +17,7 @@ export default function AdminDashboard() {
         <Route path="models"    element={<ModelsPage />}    />
         <Route path="diagnosis" element={<DiagnosisPage />} />
         <Route path="settings"  element={<SettingsPage />}  />
+        <Route path="*"         element={<Navigate to="/admin" replace />} />
       </Routes>
     </AdminLayout>
   );

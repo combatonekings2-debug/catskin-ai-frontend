@@ -1,11 +1,11 @@
 /**
- * Admin API â€” semua panggilan ke backend CatSkin AI
+ * Admin API — semua panggilan ke backend CatSkin AI
  * Menggunakan URL relatif agar berjalan lewat Vite proxy (dev)
  * maupun di production tanpa perlu set VITE_API_URL.
  */
 
 const BASE = import.meta.env.VITE_API_URL || '';
-const DIRECT_BACKEND = 'https://retention-branches-calling-exploring.trycloudflare.com';
+const DIRECT_BACKEND = 'https://air-blah-butter-yes.trycloudflare.com';
 
 async function request(path, options = {}) {
   const fetchOptions = {
@@ -20,8 +20,15 @@ async function request(path, options = {}) {
       if (ct.includes('application/json')) return await res.json();
       return res.json().catch(() => ({ success: true }));
     }
-  } catch {
-    // Fallback langsung ke port 8000 jika proxy Vite tidak merespons
+    if (ct.includes('application/json')) {
+      const err = await res.json().catch(() => ({ detail: res.statusText }));
+      throw new Error(err.detail || 'Request gagal');
+    }
+  } catch (err) {
+    if (err instanceof Error && err.name !== 'TypeError') {
+      throw err;
+    }
+    // Fallback langsung ke backend jika proxy Vite tidak merespons
   }
 
   const directRes = await fetch(`${DIRECT_BACKEND}${path}`, fetchOptions);
@@ -33,7 +40,7 @@ async function request(path, options = {}) {
   return directRes.json().catch(() => ({ success: true }));
 }
 
-// â”€â”€ Dataset â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Dataset ──────────────────────────────────────────────────────────────────
 export const datasetApi = {
   list:        ()                 => request('/api/admin/dataset'),
   delete:      (id)               => request(`/api/admin/dataset/${encodeURIComponent(id)}`, { method: 'DELETE' }),
@@ -52,7 +59,7 @@ export const datasetApi = {
   },
 };
 
-// â”€â”€ Training â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Training ─────────────────────────────────────────────────────────────────
 export const trainingApi = {
   start:  (config) => request('/api/admin/training/start', {
     method: 'POST',
@@ -63,7 +70,7 @@ export const trainingApi = {
   stop:   ()       => request('/api/admin/training/stop', { method: 'POST' }),
 };
 
-// â”€â”€ Models â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Models ───────────────────────────────────────────────────────────────────
 export const modelsApi = {
   list:     ()         => request('/api/admin/models'),
   deploy:   (filename) => request(`/api/admin/models/${encodeURIComponent(filename)}/deploy`, { method: 'POST' }),
@@ -76,14 +83,15 @@ export const modelsApi = {
   },
 };
 
-// â”€â”€ Diagnosis â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Diagnosis ────────────────────────────────────────────────────────────────
 export const diagnosisApi = {
   list:   (params = {}) => {
     const qs = new URLSearchParams({
-      page:           params.page           ?? 1,
-      limit:          params.limit          ?? 10,
-      search:         params.search         ?? '',
-      disease_filter: params.disease_filter ?? '',
+      page:            params.page            ?? 1,
+      limit:           params.limit           ?? 10,
+      search:          params.search          ?? '',
+      disease_filter:  params.disease_filter  ?? '',
+      severity_filter: params.severity_filter ?? '',
     }).toString();
     return request(`/api/admin/diagnosis?${qs}`);
   },
@@ -103,12 +111,12 @@ export const diagnosisApi = {
   },
 };
 
-// â”€â”€ Stats â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Stats ────────────────────────────────────────────────────────────────────
 export const statsApi = {
   get: () => request('/api/admin/stats'),
 };
 
-// â”€â”€ Site & Footer Settings â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Site & Footer Settings ───────────────────────────────────────────────────
 export const settingsApi = {
   get:    ()        => request('/api/settings'),
   update: (payload) => request('/api/admin/settings', {

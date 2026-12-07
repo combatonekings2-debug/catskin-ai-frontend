@@ -51,8 +51,22 @@ function AdminTesterModal({ isOpen, onClose }) {
     }
   };
 
+  const handleClose = () => {
+    setFile(null);
+    setPreview(null);
+    setResult(null);
+    setError(null);
+    onClose();
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    const dropped = e.dataTransfer?.files?.[0];
+    if (dropped) handleSelectFile(dropped);
+  };
+
   return (
-    <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in" onClick={onClose}>
+    <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in" onClick={handleClose}>
       <div className="bg-slate-900 border border-slate-700 rounded-3xl p-6 max-w-xl w-full shadow-2xl relative max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
         {/* Modal Header */}
         <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-800">
@@ -65,7 +79,7 @@ function AdminTesterModal({ isOpen, onClose }) {
               <p className="text-slate-400 text-xs">Uji performa inferensi bobot model aktif secara real-time</p>
             </div>
           </div>
-          <button onClick={onClose} className="p-1.5 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800 transition-colors">
+          <button onClick={handleClose} className="p-1.5 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800 transition-colors">
             <X size={18} />
           </button>
         </div>
@@ -74,6 +88,8 @@ function AdminTesterModal({ isOpen, onClose }) {
         {!preview ? (
           <div
             onClick={() => fileInputRef.current?.click()}
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={handleDrop}
             className="border-2 border-dashed border-slate-700 hover:border-indigo-500 rounded-2xl p-8 text-center cursor-pointer bg-slate-950/60 transition-all group"
           >
             <input
@@ -219,20 +235,35 @@ export default function AdminLayout({ children }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [stats, setStats] = useState(null);
+  const [isOnline, setIsOnline] = useState(true);
   const [testerOpen, setTesterOpen] = useState(false);
   const location = useLocation();
 
   useEffect(() => {
-    statsApi.get().then(setStats).catch(() => {});
-    const interval = setInterval(() => {
-      statsApi.get().then(setStats).catch(() => {});
-    }, 6000);
-    return () => clearInterval(interval);
+    let mounted = true;
+    const poll = () => {
+      statsApi.get()
+        .then((data) => {
+          if (mounted) {
+            setStats(data);
+            setIsOnline(true);
+          }
+        })
+        .catch(() => {
+          if (mounted) setIsOnline(false);
+        });
+    };
+    poll();
+    const interval = setInterval(poll, 6000);
+    return () => {
+      mounted = false;
+      clearInterval(interval);
+    };
   }, []);
 
   const activeNav = NAV.find(n => n.to === location.pathname || (n.to !== '/admin' && location.pathname.startsWith(n.to)));
 
-  const SidebarContent = () => (
+  const sidebarContent = (
     <div className="flex flex-col h-full bg-slate-900/95 backdrop-blur-xl border-r border-slate-800 text-slate-300">
       {/* Brand Header */}
       <div className="flex items-center justify-between p-4 border-b border-slate-800/80">
@@ -359,7 +390,7 @@ export default function AdminLayout({ children }) {
           collapsed ? 'w-20' : 'w-64'
         }`}
       >
-        <SidebarContent />
+        {sidebarContent}
       </aside>
 
       {/* Mobile Drawer */}
@@ -367,7 +398,7 @@ export default function AdminLayout({ children }) {
         <div className="fixed inset-0 z-50 md:hidden flex">
           <div className="fixed inset-0 bg-black/75 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
           <aside className="relative flex flex-col w-64 h-full z-10">
-            <SidebarContent />
+            {sidebarContent}
           </aside>
         </div>
       )}
@@ -400,10 +431,14 @@ export default function AdminLayout({ children }) {
           {/* Right Status & Tools */}
           <div className="flex items-center gap-3">
             <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-800/80 border border-slate-700/60 text-xs">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span className="text-slate-300 font-medium">Server API Online</span>
+              <span className={`w-2 h-2 rounded-full ${isOnline ? 'bg-emerald-400 animate-pulse' : 'bg-rose-500'}`} />
+              <span className="text-slate-300 font-medium">
+                {isOnline ? 'Server API Online' : 'Server API Offline'}
+              </span>
               <span className="text-slate-500">•</span>
-              <span className="text-emerald-400 font-mono text-[11px]">Port 8000</span>
+              <span className={`font-mono text-[11px] ${isOnline ? 'text-emerald-400' : 'text-rose-400'}`}>
+                {isOnline ? 'Port 8000' : 'Terputus'}
+              </span>
             </div>
 
             <button

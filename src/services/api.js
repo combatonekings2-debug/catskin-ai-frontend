@@ -12,14 +12,21 @@ async function requestWithFallback(endpoint, options = {}) {
     const res = await fetch(`${API_BASE_URL}${endpoint}`, options);
     // Pastikan response bukan HTML (kasus jika fallback ke index.html Vite saat 404)
     const ct = res.headers.get('content-type') || '';
-    if (res.ok && ct.includes('application/json')) {
-      return await res.json();
+    if (ct.includes('application/json')) {
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        return data;
+      }
+      throw new Error(data.detail || 'Gagal berkomunikasi dengan server backend');
     }
-  } catch {
-    // Abaikan dan coba langsung ke port 8000
+  } catch (err) {
+    // Jika error berasal dari respons JSON backend (4xx/5xx), lempar langsung tanpa retry
+    if (err instanceof Error && err.name !== 'TypeError') {
+      throw err;
+    }
   }
 
-  // Fallback langsung ke backend FastAPI di 127.0.0.1:8000
+  // Fallback langsung ke backend FastAPI / Cloudflare Tunnel
   const directRes = await fetch(`${DIRECT_BACKEND_URL}${endpoint}`, options);
   if (!directRes.ok) {
     const err = await directRes.json().catch(() => ({}));

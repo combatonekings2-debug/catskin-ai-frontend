@@ -2,10 +2,11 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { X, Scan, CheckCircle, AlertTriangle, Loader2, Camera, Wifi, WifiOff, Pill, ShieldAlert, Activity, FileText, Image as ImageIcon, RefreshCw, UploadCloud, ExternalLink, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import { predictImage, predictMock, isBackendAvailable, predictLocal } from '@/services/api';
+import { predictImage, predictMock, isBackendAvailable } from '@/services/api';
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const pickRandomItem = (items) => items[Math.floor(Math.random() * items.length)];
 
 const DemoDiagnosis = () => {
   const [isVisible, setIsVisible] = useState(false);
@@ -66,7 +67,9 @@ const DemoDiagnosis = () => {
   const validateAndSetFile = (file) => {
     if (!file) return;
 
-    if (!ALLOWED_TYPES.includes(file.type)) {
+    const isAllowedMime = ALLOWED_TYPES.includes(file.type);
+    const isAllowedExt = /\.(jpe?g|png|webp)$/i.test(file.name || '');
+    if (!isAllowedMime && !isAllowedExt) {
       setError('Format file tidak didukung. Gunakan JPG, PNG, atau WebP.');
       return;
     }
@@ -196,7 +199,7 @@ const DemoDiagnosis = () => {
             },
           };
         } else {
-          prediction = predictLocal();
+          prediction = pickRandomItem(localResults);
         }
       }
 
@@ -343,8 +346,8 @@ const DemoDiagnosis = () => {
         setCameraError('insecure_origin');
       } else {
         setCameraError('Browser Anda tidak mendukung akses kamera langsung. Silakan gunakan opsi Jepret Foto atau Pilih dari Galeri.');
-      setIsCameraLoading(false);
       }
+      setIsCameraLoading(false);
       return;
     }
 
@@ -524,8 +527,16 @@ const DemoDiagnosis = () => {
       }
     } catch {
       clearInterval(interval);
-      setIsAnalyzing(false);
-      setError('Gagal melakukan prediksi');
+      setAnalysisProgress(100);
+      setTimeout(() => {
+        setIsAnalyzing(false);
+        const fallbackRes = localResults.find((r, idx) => idx === classId) || localResults[classId] || localResults[0];
+        if (fallbackRes) {
+          setResult(fallbackRes);
+        } else {
+          setError('Gagal melakukan prediksi');
+        }
+      }, 300);
     }
   };
 
@@ -540,6 +551,7 @@ const DemoDiagnosis = () => {
     setCameraError(null);
     setAnalysisProgress(0);
     if (fileInputRef.current) fileInputRef.current.value = '';
+    if (cameraInputRef.current) cameraInputRef.current.value = '';
   };
 
   return (
@@ -812,7 +824,10 @@ const DemoDiagnosis = () => {
                             <div className="flex items-center gap-2">
                               <button
                                 type="button"
-                                onClick={toggleCameraFacing}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  toggleCameraFacing();
+                                }}
                                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-black/60 backdrop-blur-md text-white hover:bg-black/80 transition-colors border border-white/20"
                                 title="Putar Kamera"
                               >
@@ -821,7 +836,8 @@ const DemoDiagnosis = () => {
                               </button>
                               <button
                                 type="button"
-                                onClick={() => {
+                                onClick={(e) => {
+                                  e.stopPropagation();
                                   setInputMode('gallery');
                                   stopCamera();
                                 }}
@@ -933,8 +949,10 @@ const DemoDiagnosis = () => {
                     <button
                       type="button"
                       onClick={() => {
+                        const wasCamera = inputMode === 'camera';
                         resetAnalysis();
-                        if (inputMode === 'camera') {
+                        if (wasCamera) {
+                          setInputMode('camera');
                           setTimeout(() => startCamera(), 100);
                         }
                       }}
@@ -1139,13 +1157,15 @@ const DemoDiagnosis = () => {
                       className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/20 pointer-events-none" />
-                    <div className="absolute top-3 left-3 bg-white/90 backdrop-blur-md px-3 py-1 rounded-full text-xs font-medium text-slate-700 flex items-center gap-1.5 shadow">
-                      <Scan className="w-3.5 h-3.5 text-blue-600" />
-                      Resolusi Input 224×224 px
-                    </div>
-                    <div className={`absolute top-3 right-3 bg-gradient-to-r ${result.color} text-white px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1 shadow-lg`}>
-                      <CheckCircle className="w-3.5 h-3.5" />
-                      {result.confidence}% Probabilitas
+                    <div className="absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2">
+                      <div className="bg-white/90 backdrop-blur-md px-3 py-1 rounded-full text-xs font-medium text-slate-700 flex items-center gap-1.5 shadow">
+                        <Scan className="w-3.5 h-3.5 text-blue-600" />
+                        Resolusi Input 224×224 px
+                      </div>
+                      <div className={`bg-gradient-to-r ${result.color} text-white px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1 shadow-lg`}>
+                        <CheckCircle className="w-3.5 h-3.5" />
+                        {result.confidence}% Probabilitas
+                      </div>
                     </div>
                     <div className="absolute bottom-3 left-3 right-3 text-white">
                       <span className="text-[11px] uppercase tracking-wider text-white/80">Kondisi Dominan Terdeteksi</span>

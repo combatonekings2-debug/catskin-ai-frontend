@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import './App.css';
 
 // Import komponen landing page secara langsung untuk menghindari chunk loading waterfalls & layar putih di mobile
@@ -53,6 +53,7 @@ function App() {
           </Suspense>
         }
       />
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }

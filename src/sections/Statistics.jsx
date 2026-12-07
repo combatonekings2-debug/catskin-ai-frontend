@@ -53,7 +53,7 @@ const Statistics = () => {
         const easeOut = 1 - Math.pow(1 - progress, 3);
         const currentAcc = targets.accuracy * easeOut;
         setCounts({
-          accuracy: step >= steps ? '74,12' : currentAcc.toFixed(2).replace('.', ','),
+          accuracy: step >= steps ? targets.accuracy.toFixed(2).replace('.', ',') : currentAcc.toFixed(2).replace('.', ','),
           diseases: Math.round(targets.diseases * easeOut),
           protocols: Math.round(targets.protocols * easeOut),
         });

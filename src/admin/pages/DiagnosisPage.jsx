@@ -36,7 +36,7 @@ function ConfidenceBar({ value }) {
 
 function DetailModal({ item, onClose, onRequestDelete }) {
   if (!item) return null;
-  const imgUrl = `/api/admin/diagnosis/image/${item.image_id}`;
+  const imgUrl = diagnosisApi.imageUrl(item.image_id);
 
   return (
     <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in" onClick={onClose}>
@@ -149,13 +149,9 @@ export default function DiagnosisPage() {
 
   const load = useCallback(() => {
     setLoading(true);
-    diagnosisApi.list({ page, limit: LIMIT, search, disease_filter: diseaseFilter })
+    diagnosisApi.list({ page, limit: LIMIT, search, disease_filter: diseaseFilter, severity_filter: severityFilter })
       .then(r => {
-        let fetched = r.items || [];
-        if (severityFilter) {
-          fetched = fetched.filter(item => (item.severity || '').toLowerCase() === severityFilter.toLowerCase());
-        }
-        setItems(fetched);
+        setItems(r.items || []);
         setTotal(r.total || 0);
         setTotalPages(r.total_pages || 1);
       })
