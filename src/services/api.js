@@ -4,7 +4,7 @@
  */
 
 const API_BASE_URL = '/api';
-const DIRECT_BACKEND_URL = 'https://soil-dinner-grammar-rate.trycloudflare.com/api';
+const DIRECT_BACKEND_URL = 'https://matters-safe-developed-keywords.trycloudflare.com/api';
 
 async function requestWithFallback(endpoint, options = {}) {
   // Coba lewat proxy terlebih dahulu
