@@ -40,7 +40,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://consequences-ontario-spending-fruit.trycloudflare.com/api/:path*"
+      "destination": "https://stop-success-enjoyed-nature.trycloudflare.com/api/:path*"
     },
     {
       "source": "/(.*)",
