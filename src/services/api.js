@@ -4,7 +4,7 @@
  */
 
 const API_BASE_URL = '/api';
-const DIRECT_BACKEND_URL = 'https://separation-specials-adapters-airplane.trycloudflare.com/api';
+const DIRECT_BACKEND_URL = 'https://valve-trans-goto-widespread.trycloudflare.com/api';
 
 async function requestWithFallback(endpoint, options = {}) {
   // Coba lewat proxy terlebih dahulu
