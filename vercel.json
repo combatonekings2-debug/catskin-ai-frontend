@@ -40,7 +40,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://loving-sticks-humanities-trustees.trycloudflare.com/api/:path*"
+      "destination": "https://separation-specials-adapters-airplane.trycloudflare.com/api/:path*"
     },
     {
       "source": "/(.*)",
