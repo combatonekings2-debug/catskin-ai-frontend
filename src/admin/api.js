@@ -5,7 +5,7 @@
  */
 
 const BASE = import.meta.env.VITE_API_URL || '';
-const DIRECT_BACKEND = 'https://gospel-called-player-enclosure.trycloudflare.com';
+const DIRECT_BACKEND = 'https://loving-sticks-humanities-trustees.trycloudflare.com';
 
 async function request(path, options = {}) {
   const fetchOptions = {
