@@ -70,7 +70,6 @@ const DemoDiagnosis = () => {
   const [isCameraLoading, setIsCameraLoading] = useState(false);
   const [isCapturing, setIsCapturing] = useState(false);
   const [isFocusLocked, setIsFocusLocked] = useState(false);
-  const [captureMode, setCaptureMode] = useState('square'); // 'square' | 'full'
   const [captureStatusText, setCaptureStatusText] = useState('');
   const [captureMeta, setCaptureMeta] = useState(null);
 
@@ -508,47 +507,45 @@ const DemoDiagnosis = () => {
     const vw = video.videoWidth || 1280;
     const vh = video.videoHeight || 720;
 
-    // Hitung area sumber pada sensor video (Kotak 1:1 sesuai object-cover vs Full Frame)
+    // Hitung area kotak bidik 1:1 pada sensor video (menyesuaikan CSS object-cover)
     let sx = 0;
     let sy = 0;
     let sw = vw;
     let sh = vh;
 
-    if (captureMode === 'square') {
-      const videoRect = video.getBoundingClientRect();
-      const reticleRect = reticleRef.current?.getBoundingClientRect();
+    const videoRect = video.getBoundingClientRect();
+    const reticleRect = reticleRef.current?.getBoundingClientRect();
 
-      if (videoRect.width > 0 && videoRect.height > 0 && reticleRect && reticleRect.width > 0 && reticleRect.height > 0) {
-        const cw = videoRect.width;
-        const ch = videoRect.height;
-        const scale = Math.max(cw / vw, ch / vh);
-        const offsetX = (cw - vw * scale) / 2;
-        const offsetY = (ch - vh * scale) / 2;
+    if (videoRect.width > 0 && videoRect.height > 0 && reticleRect && reticleRect.width > 0 && reticleRect.height > 0) {
+      const cw = videoRect.width;
+      const ch = videoRect.height;
+      const scale = Math.max(cw / vw, ch / vh);
+      const offsetX = (cw - vw * scale) / 2;
+      const offsetY = (ch - vh * scale) / 2;
 
-        const relLeft = reticleRect.left - videoRect.left;
-        const relTop = reticleRect.top - videoRect.top;
-        const rawX = (relLeft - offsetX) / scale;
-        const rawY = (relTop - offsetY) / scale;
-        const rawW = reticleRect.width / scale;
-        const rawH = reticleRect.height / scale;
+      const relLeft = reticleRect.left - videoRect.left;
+      const relTop = reticleRect.top - videoRect.top;
+      const rawX = (relLeft - offsetX) / scale;
+      const rawY = (relTop - offsetY) / scale;
+      const rawW = reticleRect.width / scale;
+      const rawH = reticleRect.height / scale;
 
-        const side = Math.min(vw, vh, Math.max(224, Math.min(rawW, rawH)));
-        const centerX = rawX + rawW / 2;
-        const centerY = rawY + rawH / 2;
-        const clampedX = Math.max(0, Math.min(vw - side, centerX - side / 2));
-        const clampedY = Math.max(0, Math.min(vh - side, centerY - side / 2));
+      const side = Math.min(vw, vh, Math.max(224, Math.min(rawW, rawH)));
+      const centerX = rawX + rawW / 2;
+      const centerY = rawY + rawH / 2;
+      const clampedX = Math.max(0, Math.min(vw - side, centerX - side / 2));
+      const clampedY = Math.max(0, Math.min(vh - side, centerY - side / 2));
 
-        sx = Math.round(clampedX);
-        sy = Math.round(clampedY);
-        sw = Math.round(side);
-        sh = Math.round(side);
-      } else {
-        const side = Math.min(vw, vh) * 0.85;
-        sx = Math.round((vw - side) / 2);
-        sy = Math.round((vh - side) / 2);
-        sw = Math.round(side);
-        sh = Math.round(side);
-      }
+      sx = Math.round(clampedX);
+      sy = Math.round(clampedY);
+      sw = Math.round(side);
+      sh = Math.round(side);
+    } else {
+      const side = Math.min(vw, vh) * 0.85;
+      sx = Math.round((vw - side) / 2);
+      sy = Math.round((vh - side) / 2);
+      sw = Math.round(side);
+      sh = Math.round(side);
     }
 
     const maxDim = 1080;
@@ -611,7 +608,6 @@ const DemoDiagnosis = () => {
       if (blob) {
         const file = new File([blob], `foto-kucing-kamera-${Date.now()}.jpg`, { type: 'image/jpeg' });
         validateAndSetFile(file, {
-          mode: captureMode,
           sharpness: Math.round(bestFrame.sharpness),
           isBlurry: bestFrame.sharpness < FRONTEND_BLUR_THRESHOLD,
           burstCount: BURST_COUNT,
@@ -622,7 +618,7 @@ const DemoDiagnosis = () => {
       setIsCapturing(false);
       setCaptureStatusText('');
     }
-  }, [isCameraActive, isCapturing, captureMode, cameraFacingMode, stopCamera, validateAndSetFile]);
+  }, [isCameraActive, isCapturing, cameraFacingMode, stopCamera, validateAndSetFile]);
 
   // Pastikan stream kamera terhubung ke elemen video saat elemen baru di-mount
   useEffect(() => {
@@ -999,20 +995,14 @@ const DemoDiagnosis = () => {
                             <div
                               ref={reticleRef}
                               className={`w-56 h-56 sm:w-64 sm:h-64 2xl:w-72 2xl:h-72 border-2 rounded-2xl relative transition-all duration-300 ${
-                                captureMode === 'square'
-                                  ? isFocusLocked
-                                    ? 'border-emerald-400 shadow-[0_0_20px_rgba(52,211,153,0.45),0_0_0_9999px_rgba(0,0,0,0.45)] scale-[1.02]'
-                                    : 'border-white/75 shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]'
-                                  : isFocusLocked
-                                    ? 'border-emerald-400 shadow-[0_0_20px_rgba(52,211,153,0.45)] scale-[1.02]'
-                                    : 'border-white/60 shadow-none'
+                                isFocusLocked
+                                  ? 'border-emerald-400 shadow-[0_0_20px_rgba(52,211,153,0.45),0_0_0_9999px_rgba(0,0,0,0.45)] scale-[1.02]'
+                                  : 'border-white/75 shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]'
                               }`}
                             >
-                              {captureMode === 'square' && (
-                                <span className="absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-blue-600/90 text-white shadow">
-                                  Area Bidik 1:1
-                                </span>
-                              )}
+                              <span className="absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-blue-600/90 text-white shadow">
+                                Area Bidik 1:1
+                              </span>
                               {/* Corner Brackets */}
                               <div className={`absolute -top-1 -left-1 w-5 h-5 border-t-2 border-l-2 rounded-tl transition-colors duration-200 ${isFocusLocked ? 'border-emerald-400' : 'border-blue-400'}`} />
                               <div className={`absolute -top-1 -right-1 w-5 h-5 border-t-2 border-r-2 rounded-tr transition-colors duration-200 ${isFocusLocked ? 'border-emerald-400' : 'border-blue-400'}`} />
@@ -1039,9 +1029,7 @@ const DemoDiagnosis = () => {
                             <p className="text-xs text-white/95 bg-black/75 backdrop-blur-sm inline-block px-3.5 py-1.5 rounded-full shadow border border-white/10">
                               {isFocusLocked
                                 ? '✓ Fokus kamera terkunci pada kotak bidik'
-                                : captureMode === 'square'
-                                  ? '💡 Posisikan lesi tepat di dalam kotak 1:1 (10–20 cm). Ketuk layar untuk fokus.'
-                                  : '💡 Mode Full Frame aktif — seluruh bingkai akan diambil. Dekatkan 10–20 cm ke area lesi.'}
+                                : '💡 Posisikan lesi tepat di dalam kotak 1:1 (10–20 cm). Ketuk layar untuk fokus.'}
                             </p>
                           </div>
                         </>
@@ -1050,34 +1038,7 @@ const DemoDiagnosis = () => {
 
                     {/* Bottom Shutter Capture Bar */}
                     {isCameraActive && (
-                      <div className="p-3.5 sm:p-4 bg-slate-900 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3">
-                        <div className="inline-flex p-1 bg-slate-800 rounded-xl border border-slate-700 w-full sm:w-auto justify-center">
-                          <button
-                            type="button"
-                            onClick={() => setCaptureMode('square')}
-                            disabled={isCapturing}
-                            className={`flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                              captureMode === 'square'
-                                ? 'bg-blue-600 text-white shadow'
-                                : 'text-slate-300 hover:text-white'
-                            }`}
-                          >
-                            Kotak 1:1 (Disarankan)
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setCaptureMode('full')}
-                            disabled={isCapturing}
-                            className={`flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                              captureMode === 'full'
-                                ? 'bg-blue-600 text-white shadow'
-                                : 'text-slate-300 hover:text-white'
-                            }`}
-                          >
-                            Full Frame
-                          </button>
-                        </div>
-
+                      <div className="p-3.5 sm:p-4 bg-slate-900 border-t border-slate-800 flex items-center justify-center">
                         <button
                           type="button"
                           onClick={capturePhoto}
@@ -1130,7 +1091,7 @@ const DemoDiagnosis = () => {
                     </span>
                     {captureMeta && (
                       <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-teal-100 text-teal-800">
-                        {captureMeta.mode === 'square' ? 'Kotak 1:1' : 'Full Frame'} · Terbaik dari {captureMeta.burstCount} Frame
+                        Kotak 1:1 · Terbaik dari {captureMeta.burstCount} Frame
                       </span>
                     )}
                   </div>
