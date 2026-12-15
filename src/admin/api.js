@@ -5,7 +5,7 @@
  */
 
 const BASE = import.meta.env.VITE_API_URL || '';
-const DIRECT_BACKEND = 'https://redeem-impression-die-installed.trycloudflare.com';
+const DIRECT_BACKEND = 'https://dvd-surrounding-cold-abc.trycloudflare.com';
 
 async function request(path, options = {}) {
   const fetchOptions = {
