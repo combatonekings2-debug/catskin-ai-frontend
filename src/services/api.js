@@ -4,7 +4,7 @@
  */
 
 const API_BASE_URL = '/api';
-const DIRECT_BACKEND_URL = 'https://frame-roots-sampling-festivals.trycloudflare.com/api';
+const DIRECT_BACKEND_URL = 'https://distributed-johnson-exploring-army.trycloudflare.com/api';
 
 async function requestWithFallback(endpoint, options = {}) {
   // Coba lewat proxy terlebih dahulu
