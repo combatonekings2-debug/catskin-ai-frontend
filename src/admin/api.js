@@ -5,7 +5,7 @@
  */
 
 const BASE = import.meta.env.VITE_API_URL || '';
-const DIRECT_BACKEND = 'https://jul-soundtrack-mart-code.trycloudflare.com';
+const DIRECT_BACKEND = 'https://hearts-recording-ear-nick.trycloudflare.com';
 
 async function request(path, options = {}) {
   const fetchOptions = {

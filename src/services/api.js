@@ -4,7 +4,7 @@
  */
 
 const API_BASE_URL = '/api';
-const DIRECT_BACKEND_URL = 'https://jul-soundtrack-mart-code.trycloudflare.com/api';
+const DIRECT_BACKEND_URL = 'https://hearts-recording-ear-nick.trycloudflare.com/api';
 
 async function requestWithFallback(endpoint, options = {}) {
   // Coba lewat proxy terlebih dahulu

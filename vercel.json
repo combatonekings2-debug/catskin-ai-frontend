@@ -40,7 +40,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://jul-soundtrack-mart-code.trycloudflare.com/api/:path*"
+      "destination": "https://hearts-recording-ear-nick.trycloudflare.com/api/:path*"
     },
     {
       "source": "/(.*)",
