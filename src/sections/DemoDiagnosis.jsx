@@ -7,6 +7,49 @@ import { predictImage, predictMock, isBackendAvailable } from '@/services/api';
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const pickRandomItem = (items) => items[Math.floor(Math.random() * items.length)];
+const BURST_COUNT = 3;
+const BURST_INTERVAL_MS = 120;
+const FRONTEND_BLUR_THRESHOLD = 35;
+
+const computeCanvasSharpness = (sourceCanvas) => {
+  try {
+    const size = 128;
+    const probe = document.createElement('canvas');
+    probe.width = size;
+    probe.height = size;
+    const ctx = probe.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return 0;
+    ctx.drawImage(sourceCanvas, 0, 0, size, size);
+    const { data } = ctx.getImageData(0, 0, size, size);
+    const gray = new Float32Array(size * size);
+    for (let i = 0, p = 0; i < data.length; i += 4, p += 1) {
+      gray[p] = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+    }
+    let sum = 0;
+    let sumSq = 0;
+    let count = 0;
+    for (let y = 1; y < size - 1; y += 1) {
+      const row = y * size;
+      for (let x = 1; x < size - 1; x += 1) {
+        const idx = row + x;
+        const lap =
+          -4 * gray[idx] +
+          gray[idx - size] +
+          gray[idx + size] +
+          gray[idx - 1] +
+          gray[idx + 1];
+        sum += lap;
+        sumSq += lap * lap;
+        count += 1;
+      }
+    }
+    if (count === 0) return 0;
+    const mean = sum / count;
+    return Math.max(0, sumSq / count - mean * mean);
+  } catch {
+    return 0;
+  }
+};
 
 const DemoDiagnosis = () => {
   const [isVisible, setIsVisible] = useState(false);
@@ -27,11 +70,15 @@ const DemoDiagnosis = () => {
   const [isCameraLoading, setIsCameraLoading] = useState(false);
   const [isCapturing, setIsCapturing] = useState(false);
   const [isFocusLocked, setIsFocusLocked] = useState(false);
+  const [captureMode, setCaptureMode] = useState('square'); // 'square' | 'full'
+  const [captureStatusText, setCaptureStatusText] = useState('');
+  const [captureMeta, setCaptureMeta] = useState(null);
 
   const sectionRef = useRef(null);
   const fileInputRef = useRef(null);
   const cameraInputRef = useRef(null);
   const videoRef = useRef(null);
+  const reticleRef = useRef(null);
   const canvasRef = useRef(null);
   const streamRef = useRef(null);
 
@@ -64,7 +111,7 @@ const DemoDiagnosis = () => {
     };
   }, []);
 
-  const validateAndSetFile = (file) => {
+  const validateAndSetFile = useCallback((file, meta = null) => {
     if (!file) return;
 
     const isAllowedMime = ALLOWED_TYPES.includes(file.type);
@@ -78,6 +125,7 @@ const DemoDiagnosis = () => {
       return;
     }
 
+    setCaptureMeta(meta);
     setUploadedFile(file);
     const reader = new FileReader();
     reader.onload = (e) => {
@@ -86,10 +134,10 @@ const DemoDiagnosis = () => {
       setError(null);
     };
     reader.readAsDataURL(file);
-  };
+  }, []);
 
   const handleFileUpload = (event) => {
-    validateAndSetFile(event.target.files?.[0]);
+    validateAndSetFile(event.target.files?.[0], null);
   };
 
   // Drag & drop handlers
@@ -107,8 +155,8 @@ const DemoDiagnosis = () => {
     e.preventDefault();
     setIsDragging(false);
     const file = e.dataTransfer.files?.[0];
-    validateAndSetFile(file);
-  }, []);
+    validateAndSetFile(file, null);
+  }, [validateAndSetFile]);
 
   // Helper validasi spektrum warna organik kulit & bulu kucing di client-side
   const analyzeImageOrganicRatio = (imgSrc) => {
@@ -160,6 +208,7 @@ const DemoDiagnosis = () => {
     if (!uploadedImage || !uploadedFile) return;
     setIsAnalyzing(true);
     setAnalysisProgress(0);
+    setResult(null);
     setError(null);
 
     const interval = setInterval(() => {
@@ -185,6 +234,7 @@ const DemoDiagnosis = () => {
         }
       } catch (backendErr) {
         console.warn('Backend gagal dipanggil, fallback ke simulasi:', backendErr);
+        setBackendAvailable(false);
         await new Promise(resolve => setTimeout(resolve, 1500));
         const visualCheck = await analyzeImageOrganicRatio(uploadedImage);
         if (visualCheck && !visualCheck.isVisuallyPlausible) {
@@ -199,7 +249,11 @@ const DemoDiagnosis = () => {
             },
           };
         } else {
-          prediction = pickRandomItem(localResults);
+          prediction = {
+            ...pickRandomItem(localResults),
+            is_offline_fallback: true,
+            offline_reason: backendErr instanceof Error ? backendErr.message : 'Server backend tidak dapat dijangkau',
+          };
         }
       }
 
@@ -447,39 +501,128 @@ const DemoDiagnosis = () => {
     }, 1800);
   }, []);
 
-  const capturePhoto = useCallback(() => {
+  const capturePhoto = useCallback(async () => {
     const video = videoRef.current;
-    if (!video || !isCameraActive) return;
+    if (!video || !isCameraActive || isCapturing) return;
 
-    setIsCapturing(true);
+    const vw = video.videoWidth || 1280;
+    const vh = video.videoHeight || 720;
 
-    const canvas = canvasRef.current || document.createElement('canvas');
-    const width = video.videoWidth || 1280;
-    const height = video.videoHeight || 720;
-    canvas.width = width;
-    canvas.height = height;
+    // Hitung area sumber pada sensor video (Kotak 1:1 sesuai object-cover vs Full Frame)
+    let sx = 0;
+    let sy = 0;
+    let sw = vw;
+    let sh = vh;
 
-    const ctx = canvas.getContext('2d');
-    if (ctx) {
-      if (cameraFacingMode === 'user') {
-        ctx.translate(width, 0);
-        ctx.scale(-1, 1);
+    if (captureMode === 'square') {
+      const videoRect = video.getBoundingClientRect();
+      const reticleRect = reticleRef.current?.getBoundingClientRect();
+
+      if (videoRect.width > 0 && videoRect.height > 0 && reticleRect && reticleRect.width > 0 && reticleRect.height > 0) {
+        const cw = videoRect.width;
+        const ch = videoRect.height;
+        const scale = Math.max(cw / vw, ch / vh);
+        const offsetX = (cw - vw * scale) / 2;
+        const offsetY = (ch - vh * scale) / 2;
+
+        const relLeft = reticleRect.left - videoRect.left;
+        const relTop = reticleRect.top - videoRect.top;
+        const rawX = (relLeft - offsetX) / scale;
+        const rawY = (relTop - offsetY) / scale;
+        const rawW = reticleRect.width / scale;
+        const rawH = reticleRect.height / scale;
+
+        const side = Math.min(vw, vh, Math.max(224, Math.min(rawW, rawH)));
+        const centerX = rawX + rawW / 2;
+        const centerY = rawY + rawH / 2;
+        const clampedX = Math.max(0, Math.min(vw - side, centerX - side / 2));
+        const clampedY = Math.max(0, Math.min(vh - side, centerY - side / 2));
+
+        sx = Math.round(clampedX);
+        sy = Math.round(clampedY);
+        sw = Math.round(side);
+        sh = Math.round(side);
+      } else {
+        const side = Math.min(vw, vh) * 0.85;
+        sx = Math.round((vw - side) / 2);
+        sy = Math.round((vh - side) / 2);
+        sw = Math.round(side);
+        sh = Math.round(side);
       }
-      // Simpan citra penuh (Full Frame tanpa di-crop) sesuai permintaan pengguna
-      ctx.drawImage(video, 0, 0, width, height);
     }
 
-    setTimeout(() => {
-      canvas.toBlob((blob) => {
-        setIsCapturing(false);
-        if (blob) {
-          const file = new File([blob], `foto-kucing-kamera-${Date.now()}.jpg`, { type: 'image/jpeg' });
-          validateAndSetFile(file);
-          stopCamera();
+    const maxDim = 1080;
+    const outScale = Math.min(1, maxDim / Math.max(sw, sh));
+    const outW = Math.max(224, Math.round(sw * outScale));
+    const outH = Math.max(224, Math.round(sh * outScale));
+
+    setIsCapturing(true);
+    try {
+      let bestFrame = null;
+
+      for (let i = 0; i < BURST_COUNT; i += 1) {
+        if (!streamRef.current || !videoRef.current) {
+          return;
         }
-      }, 'image/jpeg', 0.95);
-    }, 120);
-  }, [isCameraActive, cameraFacingMode, stopCamera]);
+        setCaptureStatusText(`Membidik frame ${i + 1}/${BURST_COUNT}...`);
+
+        const frameCanvas = document.createElement('canvas');
+        frameCanvas.width = outW;
+        frameCanvas.height = outH;
+        const ctx = frameCanvas.getContext('2d');
+        if (ctx) {
+          ctx.save();
+          if (cameraFacingMode === 'user') {
+            ctx.translate(outW, 0);
+            ctx.scale(-1, 1);
+            const mirroredSx = Math.max(0, vw - (sx + sw));
+            ctx.drawImage(videoRef.current, mirroredSx, sy, sw, sh, 0, 0, outW, outH);
+          } else {
+            ctx.drawImage(videoRef.current, sx, sy, sw, sh, 0, 0, outW, outH);
+          }
+          ctx.restore();
+        }
+
+        const sharpness = computeCanvasSharpness(frameCanvas);
+        if (!bestFrame || sharpness > bestFrame.sharpness) {
+          bestFrame = { canvas: frameCanvas, sharpness };
+        }
+
+        if (i < BURST_COUNT - 1) {
+          await new Promise((resolve) => setTimeout(resolve, BURST_INTERVAL_MS));
+        }
+      }
+
+      if (!bestFrame || !streamRef.current) {
+        return;
+      }
+
+      const targetCanvas = canvasRef.current || bestFrame.canvas;
+      if (targetCanvas !== bestFrame.canvas) {
+        targetCanvas.width = outW;
+        targetCanvas.height = outH;
+        const targetCtx = targetCanvas.getContext('2d');
+        if (targetCtx) {
+          targetCtx.drawImage(bestFrame.canvas, 0, 0, outW, outH);
+        }
+      }
+
+      const blob = await new Promise((resolve) => targetCanvas.toBlob(resolve, 'image/jpeg', 0.94));
+      if (blob) {
+        const file = new File([blob], `foto-kucing-kamera-${Date.now()}.jpg`, { type: 'image/jpeg' });
+        validateAndSetFile(file, {
+          mode: captureMode,
+          sharpness: Math.round(bestFrame.sharpness),
+          isBlurry: bestFrame.sharpness < FRONTEND_BLUR_THRESHOLD,
+          burstCount: BURST_COUNT,
+        });
+        stopCamera();
+      }
+    } finally {
+      setIsCapturing(false);
+      setCaptureStatusText('');
+    }
+  }, [isCameraActive, isCapturing, captureMode, cameraFacingMode, stopCamera, validateAndSetFile]);
 
   // Pastikan stream kamera terhubung ke elemen video saat elemen baru di-mount
   useEffect(() => {
@@ -544,6 +687,8 @@ const DemoDiagnosis = () => {
     stopCamera();
     setInputMode('gallery');
     setIsCameraLoading(false);
+    setCaptureStatusText('');
+    setCaptureMeta(null);
     setUploadedImage(null);
     setUploadedFile(null);
     setResult(null);
@@ -852,12 +997,22 @@ const DemoDiagnosis = () => {
                           {/* Focus reticle box with active focus feedback */}
                           <div className="absolute inset-0 pointer-events-none flex items-center justify-center p-6 sm:p-8">
                             <div
-                              className={`w-56 h-56 sm:w-64 sm:h-64 2xl:w-72 2xl:h-72 border-2 rounded-2xl relative shadow-[0_0_0_9999px_rgba(0,0,0,0.38)] transition-all duration-300 ${
-                                isFocusLocked
-                                  ? 'border-emerald-400 shadow-[0_0_20px_rgba(52,211,153,0.45),0_0_0_9999px_rgba(0,0,0,0.38)] scale-[1.02]'
-                                  : 'border-white/60'
+                              ref={reticleRef}
+                              className={`w-56 h-56 sm:w-64 sm:h-64 2xl:w-72 2xl:h-72 border-2 rounded-2xl relative transition-all duration-300 ${
+                                captureMode === 'square'
+                                  ? isFocusLocked
+                                    ? 'border-emerald-400 shadow-[0_0_20px_rgba(52,211,153,0.45),0_0_0_9999px_rgba(0,0,0,0.45)] scale-[1.02]'
+                                    : 'border-white/75 shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]'
+                                  : isFocusLocked
+                                    ? 'border-emerald-400 shadow-[0_0_20px_rgba(52,211,153,0.45)] scale-[1.02]'
+                                    : 'border-white/60 shadow-none'
                               }`}
                             >
+                              {captureMode === 'square' && (
+                                <span className="absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-blue-600/90 text-white shadow">
+                                  Area Bidik 1:1
+                                </span>
+                              )}
                               {/* Corner Brackets */}
                               <div className={`absolute -top-1 -left-1 w-5 h-5 border-t-2 border-l-2 rounded-tl transition-colors duration-200 ${isFocusLocked ? 'border-emerald-400' : 'border-blue-400'}`} />
                               <div className={`absolute -top-1 -right-1 w-5 h-5 border-t-2 border-r-2 rounded-tr transition-colors duration-200 ${isFocusLocked ? 'border-emerald-400' : 'border-blue-400'}`} />
@@ -884,7 +1039,9 @@ const DemoDiagnosis = () => {
                             <p className="text-xs text-white/95 bg-black/75 backdrop-blur-sm inline-block px-3.5 py-1.5 rounded-full shadow border border-white/10">
                               {isFocusLocked
                                 ? '✓ Fokus kamera terkunci pada kotak bidik'
-                                : '💡 Dekatkan kamera (10–20 cm) agar luka mengisi kotak. Ketuk layar untuk kunci fokus.'}
+                                : captureMode === 'square'
+                                  ? '💡 Posisikan lesi tepat di dalam kotak 1:1 (10–20 cm). Ketuk layar untuk fokus.'
+                                  : '💡 Mode Full Frame aktif — seluruh bingkai akan diambil. Dekatkan 10–20 cm ke area lesi.'}
                             </p>
                           </div>
                         </>
@@ -893,7 +1050,34 @@ const DemoDiagnosis = () => {
 
                     {/* Bottom Shutter Capture Bar */}
                     {isCameraActive && (
-                      <div className="p-3.5 sm:p-4 bg-slate-900 border-t border-slate-800 flex items-center justify-center">
+                      <div className="p-3.5 sm:p-4 bg-slate-900 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3">
+                        <div className="inline-flex p-1 bg-slate-800 rounded-xl border border-slate-700 w-full sm:w-auto justify-center">
+                          <button
+                            type="button"
+                            onClick={() => setCaptureMode('square')}
+                            disabled={isCapturing}
+                            className={`flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                              captureMode === 'square'
+                                ? 'bg-blue-600 text-white shadow'
+                                : 'text-slate-300 hover:text-white'
+                            }`}
+                          >
+                            Kotak 1:1 (Disarankan)
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setCaptureMode('full')}
+                            disabled={isCapturing}
+                            className={`flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                              captureMode === 'full'
+                                ? 'bg-blue-600 text-white shadow'
+                                : 'text-slate-300 hover:text-white'
+                            }`}
+                          >
+                            Full Frame
+                          </button>
+                        </div>
+
                         <button
                           type="button"
                           onClick={capturePhoto}
@@ -903,7 +1087,7 @@ const DemoDiagnosis = () => {
                           <div className="w-5 h-5 rounded-full border-2 border-white flex items-center justify-center">
                             <div className="w-2.5 h-2.5 bg-white rounded-full" />
                           </div>
-                          <span>{isCapturing ? 'Mengambil Foto...' : 'Ambil Foto Sekarang'}</span>
+                          <span>{isCapturing ? (captureStatusText || 'Mengambil Foto...') : 'Ambil Foto Sekarang'}</span>
                         </button>
                       </div>
                     )}
@@ -939,11 +1123,16 @@ const DemoDiagnosis = () => {
             {uploadedImage && !result && (
               <div className="p-6 sm:p-8 2xl:p-10">
                 <div className="flex justify-between items-center mb-6">
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-2.5">
                     <h3 className="text-xl font-semibold text-slate-800">Preview Foto</h3>
                     <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700">
                       Siap Dianalisis
                     </span>
+                    {captureMeta && (
+                      <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-teal-100 text-teal-800">
+                        {captureMeta.mode === 'square' ? 'Kotak 1:1' : 'Full Frame'} · Terbaik dari {captureMeta.burstCount} Frame
+                      </span>
+                    )}
                   </div>
                   <div className="flex items-center gap-2">
                     <button
@@ -985,6 +1174,14 @@ const DemoDiagnosis = () => {
                     </div>
                   )}
                 </div>
+                {captureMeta?.isBlurry && !isAnalyzing && (
+                  <div className="mb-4 p-4 bg-amber-50 rounded-xl border border-amber-200 flex items-start gap-2.5">
+                    <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
+                    <div className="text-xs sm:text-sm text-amber-900 leading-relaxed">
+                      <strong className="font-semibold text-amber-950">Foto terdeteksi kurang tajam (blur).</strong> Anda tetap bisa melanjutkan analisis, namun disarankan klik <strong>&ldquo;Ambil Ulang&rdquo;</strong> sambil mengetuk layar untuk fokus lebih tajam agar hasil lebih akurat.
+                    </div>
+                  </div>
+                )}
                 {error && (
                   <div className="mb-4 p-4 bg-red-50 rounded-xl border border-red-200">
                     <p className="text-red-700 text-sm flex items-center gap-2"><AlertTriangle className="w-4 h-4" />{error}</p>
@@ -1147,6 +1344,74 @@ const DemoDiagnosis = () => {
                   </div>
                 </div>
 
+                {/* Banner Peringatan Mode Simulasi Offline */}
+                {result.is_offline_fallback && (
+                  <div className="p-4 sm:p-5 bg-red-50 border-2 border-red-300 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+                    <div className="flex items-start gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-red-100 text-red-600 flex items-center justify-center flex-shrink-0">
+                        <WifiOff className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <h4 className="text-sm sm:text-base font-bold text-red-950">
+                          Mode Simulasi Offline — Bukan Hasil Model AI
+                        </h4>
+                        <p className="text-xs sm:text-sm text-red-900 mt-1 leading-relaxed">
+                          Koneksi ke server backend FastAPI/Cloudflare Tunnel gagal terhubung ({result.offline_reason || 'offline'}), sehingga hasil di bawah hanyalah simulasi acak lokal dan bukan prediksi model MobileNetV2.
+                        </p>
+                      </div>
+                    </div>
+                    {uploadedFile && (
+                      <Button
+                        type="button"
+                        onClick={handleAnalyze}
+                        className="bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs sm:text-sm font-semibold shrink-0"
+                      >
+                        <RefreshCw className="w-4 h-4 mr-1.5" />
+                        Coba Analisis Ulang ke Server AI
+                      </Button>
+                    )}
+                  </div>
+                )}
+
+                {/* Kotak Peringatan Kualitas Foto / Margin Tipis */}
+                {!result.is_offline_fallback && ((result.quality_warnings && result.quality_warnings.length > 0) || result.is_uncertain) && (
+                  <div className="p-4 sm:p-5 bg-amber-50/90 border border-amber-300 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="flex items-start gap-3">
+                      <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+                      <div className="text-xs sm:text-sm text-amber-950 space-y-1.5">
+                        <h4 className="font-bold">Catatan Kualitas Foto &amp; Tingkat Kepastian</h4>
+                        {result.quality_warnings && result.quality_warnings.length > 0 ? (
+                          <ul className="list-disc list-inside space-y-1 text-amber-900">
+                            {result.quality_warnings.map((w, idx) => (
+                              <li key={idx}>{w}</li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <p className="text-amber-900">
+                            Selisih probabilitas antar kelas teratas cukup tipis. Disarankan mengambil ulang foto jarak dekat (10–20 cm) dengan pencahayaan cukup agar hasil lebih stabil.
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => {
+                        const wasCamera = inputMode === 'camera';
+                        resetAnalysis();
+                        if (wasCamera) {
+                          setInputMode('camera');
+                          setTimeout(() => startCamera(), 100);
+                        }
+                      }}
+                      className="border-amber-400 text-amber-900 hover:bg-amber-100 rounded-xl text-xs sm:text-sm font-semibold shrink-0"
+                    >
+                      <Camera className="w-4 h-4 mr-1.5" />
+                      Ambil Ulang Foto
+                    </Button>
+                  </div>
+                )}
+
                 {/* Primary Card & Details Grid */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
                   {/* Foto Input */}
@@ -1186,11 +1451,25 @@ const DemoDiagnosis = () => {
                             Tingkat: {result.severity}
                           </span>
                           <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                            result.confidence >= 75 ? 'bg-emerald-100 text-emerald-800' :
-                            result.confidence >= 50 ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800'
+                            result.is_offline_fallback
+                              ? 'bg-red-100 text-red-800 border border-red-200'
+                              : result.is_uncertain
+                                ? 'bg-rose-100 text-rose-800 border border-rose-200'
+                                : result.confidence >= 75
+                                  ? 'bg-emerald-100 text-emerald-800'
+                                  : result.confidence >= 50
+                                    ? 'bg-amber-100 text-amber-800'
+                                    : 'bg-rose-100 text-rose-800'
                           }`}>
-                            {result.confidence >= 75 ? 'Keyakinan Tinggi' :
-                             result.confidence >= 50 ? 'Keyakinan Moderat' : 'Perlu Konfirmasi'}
+                            {result.is_offline_fallback
+                              ? 'Simulasi Lokal (Offline)'
+                              : result.is_uncertain
+                                ? 'Margin Tipis · Perlu Konfirmasi'
+                                : result.confidence >= 75
+                                  ? 'Keyakinan Tinggi'
+                                  : result.confidence >= 50
+                                    ? 'Keyakinan Moderat'
+                                    : 'Perlu Konfirmasi'}
                           </span>
                         </div>
                       </div>
@@ -1204,12 +1483,19 @@ const DemoDiagnosis = () => {
 
                     {/* Softmax 5-Class Distribution (Probabilitas Semua Kelas) */}
                     <div className="bg-white rounded-2xl p-5 lg:p-6 border border-slate-200/80 shadow-sm">
-                      <div className="flex items-center justify-between mb-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
                         <h4 className="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2">
                           <Activity className="w-4 h-4 text-blue-600" />
                           Distribusi Probabilitas Softmax (5 Kelas)
                         </h4>
-                        <span className="text-[11px] sm:text-xs text-slate-400 font-medium">Output Layer MobileNetV2</span>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          {result.tta_used && !result.is_offline_fallback && (
+                            <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                              TTA 5x Stabil{typeof result.confidence_margin === 'number' ? ` · Margin ${result.confidence_margin}%` : ''}
+                            </span>
+                          )}
+                          <span className="text-[11px] sm:text-xs text-slate-400 font-medium">Output Layer MobileNetV2</span>
+                        </div>
                       </div>
                       <div className="space-y-3 lg:space-y-3.5">
                         {(result.all_predictions || []).map((pred, idx) => {
