@@ -40,7 +40,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://contractor-replacing-impacts-prerequisite.trycloudflare.com/api/:path*"
+      "destination": "https://banners-super-cherry-once.trycloudflare.com/api/:path*"
     },
     {
       "source": "/(.*)",
