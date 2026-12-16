@@ -4,7 +4,7 @@
  */
 
 const API_BASE_URL = '/api';
-const DIRECT_BACKEND_URL = 'https://wyoming-spring-catch-have.trycloudflare.com/api';
+const DIRECT_BACKEND_URL = 'https://characterization-rio-involved-rings.trycloudflare.com/api';
 
 async function requestWithFallback(endpoint, options = {}) {
   // Coba lewat proxy terlebih dahulu

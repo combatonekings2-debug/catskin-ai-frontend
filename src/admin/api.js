@@ -5,7 +5,7 @@
  */
 
 const BASE = import.meta.env.VITE_API_URL || '';
-const DIRECT_BACKEND = 'https://wyoming-spring-catch-have.trycloudflare.com';
+const DIRECT_BACKEND = 'https://characterization-rio-involved-rings.trycloudflare.com';
 
 async function request(path, options = {}) {
   const fetchOptions = {
