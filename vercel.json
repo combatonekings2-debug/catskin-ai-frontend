@@ -40,7 +40,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://characterization-rio-involved-rings.trycloudflare.com/api/:path*"
+      "destination": "https://head-chargers-aluminium-recall.trycloudflare.com/api/:path*"
     },
     {
       "source": "/(.*)",
