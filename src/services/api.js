@@ -4,7 +4,7 @@
  */
 
 const API_BASE_URL = '/api';
-const DIRECT_BACKEND_URL = 'https://banners-super-cherry-once.trycloudflare.com/api';
+const DIRECT_BACKEND_URL = 'https://provides-liberal-checked-illustrated.trycloudflare.com/api';
 
 async function requestWithFallback(endpoint, options = {}) {
   // Coba lewat proxy terlebih dahulu
