@@ -4,7 +4,7 @@
  */
 
 const API_BASE_URL = '/api';
-const DIRECT_BACKEND_URL = 'https://chambers-formatting-emphasis-rabbit.trycloudflare.com/api';
+const DIRECT_BACKEND_URL = 'https://scientific-jun-upon-mature.trycloudflare.com/api';
 
 async function requestWithFallback(endpoint, options = {}) {
   // Coba lewat proxy terlebih dahulu
