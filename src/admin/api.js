@@ -5,7 +5,7 @@
  */
 
 const BASE = import.meta.env.VITE_API_URL || '';
-const DIRECT_BACKEND = 'https://named-separately-permitted-heavily.trycloudflare.com';
+const DIRECT_BACKEND = 'https://stripes-ireland-hans-epson.trycloudflare.com';
 
 async function request(path, options = {}) {
   const fetchOptions = {
