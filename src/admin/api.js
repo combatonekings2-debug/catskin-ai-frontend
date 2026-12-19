@@ -5,7 +5,7 @@
  */
 
 const BASE = import.meta.env.VITE_API_URL || '';
-const DIRECT_BACKEND = 'https://frames-xml-mhz-payment.trycloudflare.com';
+const DIRECT_BACKEND = 'https://herbs-rebates-undo-firewire.trycloudflare.com';
 
 async function request(path, options = {}) {
   const fetchOptions = {
