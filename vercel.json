@@ -40,7 +40,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://herbs-rebates-undo-firewire.trycloudflare.com/api/:path*"
+      "destination": "https://initiatives-storage-hunter-patrick.trycloudflare.com/api/:path*"
     },
     {
       "source": "/(.*)",

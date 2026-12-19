@@ -4,7 +4,7 @@
  */
 
 const API_BASE_URL = '/api';
-const DIRECT_BACKEND_URL = 'https://herbs-rebates-undo-firewire.trycloudflare.com/api';
+const DIRECT_BACKEND_URL = 'https://initiatives-storage-hunter-patrick.trycloudflare.com/api';
 
 async function requestWithFallback(endpoint, options = {}) {
   // Coba lewat proxy terlebih dahulu
