@@ -4,7 +4,7 @@
  */
 
 const API_BASE_URL = '/api';
-const DIRECT_BACKEND_URL = 'https://stripes-ireland-hans-epson.trycloudflare.com/api';
+const DIRECT_BACKEND_URL = 'https://struck-installations-vegetarian-fifty.trycloudflare.com/api';
 
 async function requestWithFallback(endpoint, options = {}) {
   // Coba lewat proxy terlebih dahulu
