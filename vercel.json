@@ -40,7 +40,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://portable-index-volunteers-may.trycloudflare.com/api/:path*"
+      "destination": "https://alternative-releases-tin-oliver.trycloudflare.com/api/:path*"
     },
     {
       "source": "/(.*)",
