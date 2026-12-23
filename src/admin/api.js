@@ -5,7 +5,7 @@
  */
 
 const BASE = import.meta.env.VITE_API_URL || '';
-const DIRECT_BACKEND = 'https://alternative-releases-tin-oliver.trycloudflare.com';
+const DIRECT_BACKEND = 'https://plumbing-nikon-correct-bidder.trycloudflare.com';
 
 async function request(path, options = {}) {
   const fetchOptions = {
