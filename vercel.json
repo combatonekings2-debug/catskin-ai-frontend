@@ -40,7 +40,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://plumbing-nikon-correct-bidder.trycloudflare.com/api/:path*"
+      "destination": "https://assumption-pulling-shakira-clara.trycloudflare.com/api/:path*"
     },
     {
       "source": "/(.*)",
