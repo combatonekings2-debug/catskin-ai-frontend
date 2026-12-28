@@ -34,7 +34,7 @@ const MedicineRecommendation = () => {
       ],
     },
     {
-      name: 'Flea Allergy Dermatitis', icon: '🟠', color: 'from-orange-500 to-amber-600', bgColor: 'bg-orange-50',
+      name: 'Flea Allergy', icon: '🟠', color: 'from-orange-500 to-amber-600', bgColor: 'bg-orange-50',
       description: 'Reaksi alergi parah terhadap gigitan kutu.',
       medicines: [
         { name: 'Selamectin (Revolution)', type: 'Spot-on', dosage: 'Sesuai berat badan', duration: 'Setiap bulan', note: 'Aplikasikan di pangkal leher' },
