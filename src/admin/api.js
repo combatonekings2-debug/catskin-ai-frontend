@@ -5,7 +5,7 @@
  */
 
 const BASE = import.meta.env.VITE_API_URL || '';
-const DIRECT_BACKEND = 'https://assigned-clean-publication-procedure.trycloudflare.com';
+const DIRECT_BACKEND = 'https://peripherals-requiring-const-copper.trycloudflare.com';
 
 async function request(path, options = {}) {
   const fetchOptions = {
