@@ -40,7 +40,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://cross-diagram-slim-screenshots.trycloudflare.com/api/:path*"
+      "destination": "https://barcelona-pty-platforms-jessica.trycloudflare.com/api/:path*"
     },
     {
       "source": "/(.*)",
