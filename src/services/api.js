@@ -4,7 +4,7 @@
  */
 
 const API_BASE_URL = '/api';
-const DIRECT_BACKEND_URL = 'https://muscle-daily-entering-nikon.trycloudflare.com/api';
+const DIRECT_BACKEND_URL = 'https://cross-diagram-slim-screenshots.trycloudflare.com/api';
 
 async function requestWithFallback(endpoint, options = {}) {
   // Coba lewat proxy terlebih dahulu
