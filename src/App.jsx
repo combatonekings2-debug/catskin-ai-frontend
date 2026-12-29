@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import './App.css';
 
@@ -17,6 +17,8 @@ import Footer from './sections/Footer';
 const AdminDashboard = lazy(() => import('./admin/AdminDashboard'));
 
 function HomePage() {
+  const [diagnosedDisease, setDiagnosedDisease] = useState(null);
+
   return (
     <div className="min-h-screen bg-slate-50 overflow-x-hidden">
       <Navigation />
@@ -25,8 +27,8 @@ function HomePage() {
         <Features />
         <HowItWorks />
         <DiseaseTypes />
-        <DemoDiagnosis />
-        <MedicineRecommendation />
+        <DemoDiagnosis onDiagnosisChange={setDiagnosedDisease} />
+        <MedicineRecommendation diagnosedDisease={diagnosedDisease} />
         <Statistics />
         <Footer />
       </main>

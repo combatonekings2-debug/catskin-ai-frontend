@@ -51,7 +51,7 @@ const computeCanvasSharpness = (sourceCanvas) => {
   }
 };
 
-const DemoDiagnosis = () => {
+const DemoDiagnosis = ({ onDiagnosisChange }) => {
   const [isVisible, setIsVisible] = useState(false);
   const [uploadedImage, setUploadedImage] = useState(null);
   const [uploadedFile, setUploadedFile] = useState(null);
@@ -80,6 +80,15 @@ const DemoDiagnosis = () => {
   const reticleRef = useRef(null);
   const canvasRef = useRef(null);
   const streamRef = useRef(null);
+
+  useEffect(() => {
+    if (!onDiagnosisChange) return;
+    if (result && result.is_valid_cat_skin !== false && result.disease) {
+      onDiagnosisChange(result.disease);
+    } else {
+      onDiagnosisChange(null);
+    }
+  }, [result, onDiagnosisChange]);
 
   useEffect(() => {
     const observer = new IntersectionObserver(
