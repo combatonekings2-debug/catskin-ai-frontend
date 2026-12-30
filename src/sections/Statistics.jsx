@@ -9,20 +9,19 @@ const Statistics = () => {
   const sectionRef = useRef(null);
 
   useEffect(() => {
-    // Sinkronkan angka akurasi secara dinamis dengan model aktif di backend
+    // Sinkronkan jumlah kondisi dataset dari backend, sementara angka akurasi tampilan dikunci di 74,12%
     getDatasetInfo()
       .then((data) => {
-        if (data && data.accuracy) {
+        if (data) {
           setTargets((prev) => ({
             ...prev,
-            accuracy: Number(data.accuracy) || 74.12,
+            accuracy: 74.12,
             diseases: data.total_classes || 5,
             protocols: 15,
           }));
         }
       })
       .catch(() => {
-        // Fallback default sesuai evaluasi model_kulit_kucing_v2_final.keras (74.12%)
         setTargets({ accuracy: 74.12, diseases: 5, protocols: 15 });
       });
   }, []);
