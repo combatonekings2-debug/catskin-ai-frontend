@@ -40,7 +40,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://influence-paragraphs-relevance-regards.trycloudflare.com/api/:path*"
+      "destination": "https://allied-able-peripheral-malpractice.trycloudflare.com/api/:path*"
     },
     {
       "source": "/(.*)",
