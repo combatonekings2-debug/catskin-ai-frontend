@@ -23,7 +23,7 @@ const DISEASES = [
     description: 'Peradangan kulit yang menyebabkan kemerahan, gatal, dan iritasi.',
     medicines: [
       { name: 'Hydrocortisone Cream 1%', type: 'Topikal', dosage: '2-3x sehari', duration: '5-7 hari', note: 'Oleskan tipis pada area meradang, hindari area mata' },
-      { name: 'Prednisolone', type: 'Oral', dosage: '1-2 mg/kg per hari', duration: '5-10 hari', note: 'Hanya dengan resep dokter hewan' },
+      { name: 'Prednisolone', type: 'Oral', dosage: '1-2 mg/kg per hari', duration: '5-10 hari', prescription: true, note: 'Wajib dengan resep dokter hewan' },
       { name: 'Chlorpheniramine', type: 'Oral', dosage: '2-4 mg per kucing, 2x sehari', duration: '7-14 hari', note: 'Antihistamin untuk mengurangi gatal' },
       { name: 'Cetirizine', type: 'Oral', dosage: '5 mg per kucing, 1x sehari', duration: '7-14 hari', note: 'Antihistamin generasi kedua' },
       { name: 'Shampoo Medis (Chlorhexidine)', type: 'Topikal', dosage: '2x seminggu', duration: '3-4 minggu', note: 'Biarkan 5-10 menit sebelum dibilas' },
@@ -41,8 +41,8 @@ const DISEASES = [
       { name: 'Selamectin (Revolution)', type: 'Spot-on', dosage: 'Sesuai berat badan', duration: 'Setiap bulan', note: 'Aplikasikan di pangkal leher' },
       { name: 'Fipronil (Frontline)', type: 'Spot-on', dosage: 'Sesuai berat badan', duration: 'Setiap bulan', note: 'Efektif membunuh kutu dewasa dan telur' },
       { name: 'Imidacloprid (Advantage)', type: 'Spot-on', dosage: 'Sesuai berat badan', duration: 'Setiap bulan', note: 'Mulai bekerja dalam 12 jam' },
-      { name: 'Prednisolone', type: 'Oral', dosage: '1-2 mg/kg per hari', duration: '5-7 hari', note: 'Untuk meredakan reaksi alergi akut' },
-      { name: 'Dexamethasone', type: 'Injeksi', dosage: 'Sesuai dokter', duration: 'Dosis tunggal', note: 'Hanya oleh dokter hewan untuk kasus parah' },
+      { name: 'Prednisolone', type: 'Oral', dosage: '1-2 mg/kg per hari', duration: '5-7 hari', prescription: true, note: 'Wajib dengan resep dokter hewan. Untuk meredakan reaksi alergi akut' },
+      { name: 'Dexamethasone', type: 'Injeksi', dosage: 'Sesuai dokter', duration: 'Dosis tunggal', prescription: true, prescriptionLabel: 'Hanya oleh Dokter Hewan', note: 'Hanya oleh dokter hewan untuk kasus parah' },
       { name: 'Lufenuron (Program)', type: 'Oral', dosage: 'Sesuai berat badan', duration: 'Setiap bulan', note: 'Mencegah perkembangan telur kutu' },
     ],
   },
@@ -54,9 +54,9 @@ const DISEASES = [
     bgColor: 'bg-yellow-50',
     description: 'Infeksi jamur dermatofita yang menyebabkan bercak melingkar dan kerontokan bulu.',
     medicines: [
-      { name: 'Itraconazole', type: 'Oral', dosage: '5-10 mg/kg per hari', duration: '3-4 minggu', note: 'Pantau fungsi liver, berikan dengan makanan' },
-      { name: 'Griseofulvin', type: 'Oral', dosage: '25-50 mg/kg per hari', duration: '4-6 minggu', note: 'Berikan dengan makanan berlemak' },
-      { name: 'Terbinafine', type: 'Oral', dosage: '30-40 mg/kg per hari', duration: '4-6 minggu', note: 'Alternatif jika itraconazole tidak tersedia' },
+      { name: 'Itraconazole', type: 'Oral', dosage: '5-10 mg/kg per hari', duration: '3-4 minggu', prescription: true, note: 'Wajib dengan resep dokter hewan. Pantau fungsi liver, berikan dengan makanan' },
+      { name: 'Griseofulvin', type: 'Oral', dosage: '25-50 mg/kg per hari', duration: '4-6 minggu', prescription: true, note: 'Wajib dengan resep dokter hewan. Berikan dengan makanan berlemak' },
+      { name: 'Terbinafine', type: 'Oral', dosage: '30-40 mg/kg per hari', duration: '4-6 minggu', prescription: true, note: 'Wajib dengan resep dokter hewan. Alternatif jika itraconazole tidak tersedia' },
       { name: 'Miconazole Cream 2%', type: 'Topikal', dosage: '2x sehari', duration: '4-6 minggu', note: 'Gunakan sarung tangan saat mengoles' },
       { name: 'Clotrimazole Cream', type: 'Topikal', dosage: '2-3x sehari', duration: '4-6 minggu', note: 'Kombinasikan dengan terapi oral' },
       { name: 'Lime Sulfur Dip', type: 'Topikal', dosage: '1x seminggu', duration: '4-6 minggu', note: 'Encerkan 1:16, hindari kontak mata' },
@@ -71,13 +71,13 @@ const DISEASES = [
     bgColor: 'bg-amber-50',
     description: 'Infeksi tungau Notoedres cati yang menyebabkan gatal ekstrem dan kerontokan bulu.',
     medicines: [
-      { name: 'Ivermectin', type: 'Injeksi/Oral', dosage: '0.2-0.3 mg/kg', duration: 'Ulang tiap 2 minggu (3x)', note: 'Konsultasi dokter, hati-hati pada kucing sensitif' },
+      { name: 'Ivermectin', type: 'Injeksi/Oral', dosage: '0.2-0.3 mg/kg', duration: 'Ulang tiap 2 minggu (3x)', prescription: true, note: 'Wajib resep & pengawasan dokter hewan, hati-hati pada kucing sensitif' },
       { name: 'Selamectin (Revolution)', type: 'Spot-on', dosage: 'Sesuai berat badan', duration: 'Ulang tiap 2-4 minggu', note: 'Pilihan lebih aman dibanding ivermectin' },
-      { name: 'Doramectin', type: 'Injeksi', dosage: '0.2 mg/kg', duration: 'Ulang tiap 2 minggu', note: 'Hanya oleh dokter hewan' },
+      { name: 'Doramectin', type: 'Injeksi', dosage: '0.2 mg/kg', duration: 'Ulang tiap 2 minggu', prescription: true, prescriptionLabel: 'Hanya oleh Dokter Hewan', note: 'Hanya oleh dokter hewan' },
       { name: 'Lime Sulfur Dip', type: 'Topikal', dosage: '1x seminggu', duration: '4-6 minggu', note: 'Encerkan 1:16, efektif membunuh tungau' },
-      { name: 'Amitraz', type: 'Topikal', dosage: 'Sesuai dokter', duration: 'Sesuai kondisi', note: 'Hanya dengan pengawasan dokter hewan' },
-      { name: 'Prednisolone', type: 'Oral', dosage: '0.5-1 mg/kg per hari', duration: '3-5 hari', note: 'Hanya untuk meredakan gatal parah sementara' },
-      { name: 'Antibiotik (Amoxicillin)', type: 'Oral', dosage: '10-20 mg/kg, 2x sehari', duration: '7-14 hari', note: 'Jika ada infeksi sekunder bakteri' },
+      { name: 'Amitraz', type: 'Topikal', dosage: 'Sesuai dokter', duration: 'Sesuai kondisi', prescription: true, prescriptionLabel: 'Pengawasan Dokter Hewan', note: 'Hanya dengan pengawasan dokter hewan' },
+      { name: 'Prednisolone', type: 'Oral', dosage: '0.5-1 mg/kg per hari', duration: '3-5 hari', prescription: true, note: 'Wajib dengan resep dokter hewan. Hanya untuk meredakan gatal parah sementara' },
+      { name: 'Antibiotik (Amoxicillin)', type: 'Oral', dosage: '10-20 mg/kg, 2x sehari', duration: '7-14 hari', prescription: true, note: 'Wajib dengan resep dokter hewan. Digunakan jika ada infeksi sekunder bakteri' },
     ],
   },
   {
@@ -200,6 +200,12 @@ const MedicineRecommendation = ({ diagnosedDisease = null }) => {
                           <h4 className="font-semibold text-slate-800 text-sm">{med.name}</h4>
                           <span className={`ml-2 px-2 py-0.5 rounded-full text-xs font-medium text-white bg-gradient-to-r ${matchedDisease.color} whitespace-nowrap`}>{med.type}</span>
                         </div>
+                        {med.prescription && (
+                          <div className="inline-flex items-center gap-1 px-2 py-0.5 mb-2 rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-semibold">
+                            <Shield className="w-3 h-3" />
+                            <span>{med.prescriptionLabel || 'Wajib Resep Dokter Hewan'}</span>
+                          </div>
+                        )}
                         <div className="grid grid-cols-2 gap-1 text-xs mb-2">
                           <div><span className="text-slate-500">Dosis:</span><p className="text-slate-700 font-medium">{med.dosage}</p></div>
                           <div><span className="text-slate-500">Durasi:</span><p className="text-slate-700 font-medium">{med.duration}</p></div>
